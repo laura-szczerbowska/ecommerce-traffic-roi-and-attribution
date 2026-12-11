@@ -2,27 +2,44 @@
   <a href="./README.md">English</a> | <strong>Polski</strong>
 </div>
 
-# Analiza Efektywności Produktowej i Konwersji GA4: Macierz Asortymentowa & Silnik Rekomendacji (Python | SQL | Power BI)
+# Wielokanałowa Analiza Efektywności Kampanii i Modeli Atrybucji w E-Commerce
 
-**Najważniejsze w projekcie:** kompletny potok danych (Python → PostgreSQL → Power BI) · prawdziwe, zanonimizowane dane e-commerce · macierz decyzyjna produktów · mikro-lejki SKU w etykietkach
+**Najważniejsze w projekcie:** analityka w Pythonie · atrybucja First- vs Last-Touch · kohorty opóźnienia zakupu · automatyczny raport HTML
+
+Moduł analityczny badający efektywność kampanii płatnych i źródeł bezpłatnych w sklepie internetowym w okresie **od 8 maja do 5 sierpnia 2026**. Rozwiązuje on konkretny problem: pokazuje, jak skuteczniej alokować budżet bez opierania się wyłącznie na modelu Last-Touch oraz w których momentach procesu klienci rezygnują z zakupu.
+
+Projekt łączy czyszczenie surowych logów GA4, kalkulację wskaźników rentowności (ROAS, CPA, AOV), analizę kohortową opóźnienia decyzji zakupowej oraz gotowy skrypt generujący interaktywny dashboard zarządczy w HTML. W poszczególnych skryptach (`01`-`04`) przeprowadzono odrębne analizy z dedykowanymi wizualizacjami i wnioskami, które następnie zagregowano w pliku `05`, tworząc spójny raport podsumowujący.
+
+
+
+> **Uwaga dotycząca danych:**  
+> Analiza bazuje na rzeczywistych danych transakcyjnych i logach behawioralnych pochodzących z funkcjonującego sklepu internetowego. Wszystkie wrażliwe dane biznesowe oraz wolumeny przychodowe zostały poddane procedurze anonimizacji i standaryzacji, co pozwoliło na pełne zachowanie realnych zależności, proporcji oraz wzorców konwersji przy zachowaniu poufności.
 
 
 <br>
 
 
-Kompletny moduł analityczny e-commerce łączący przetwarzanie danych w **Pythonie (Pandas)**, modelowanie w **SQL (PostgreSQL)** oraz wdrożenie interaktywnego, raportu decyzyjnego w **Power BI**. Projekt opiera się na rzeczywistych danych komercyjnych ze sklepu internetowego i rozwiązuje problem nieefektywnej alokacji budżetów reklamowych oraz diagnozy konwersji asortymentu w Google Analytics 4.
 
+<br>
 
-> **Pochodzenie danych i anonimizacja:**  
-> Projekt został zrealizowany na bazie rzeczywistych danych produkcyjnych z działającego sklepu e-commerce. W celu ochrony tajemnicy handlowej zbiór został poddany pełnej **anonimizacji**: nazwy marek, produktów, kampanii oraz wartości metryk zostały przekształcone przy zachowaniu oryginalnych relacji, korelacji, dynamiki konwersji i zachowań użytkowników.
+## Wideo demonstracyjne
+
+Krótka prezentacja działania interaktywnego raportu zarządczego (filtry, lejek, kohorty i rekomendacje biznesowe)
 
 
 <br>
 
 
 
-https://github.com/user-attachments/assets/d1b28b96-40c9-4ca3-b0b6-0f0361006c05
 
+https://github.com/user-attachments/assets/7549c1da-bbde-4963-a660-0bac8d8346fd
+
+
+
+
+
+
+<br>
 
 
 <br>
@@ -30,415 +47,381 @@ https://github.com/user-attachments/assets/d1b28b96-40c9-4ca3-b0b6-0f0361006c05
 
 ## 1. Problem Biznesowy
 
-Sklepy e-commerce inwestujące w zróżnicowane źródła ruchu (Google Ads Search, PMax, porównywarka cen / referral, ruch organiczny) często przepalają budżety przez brak granularnej analizy na styku: **produkt - kampania - mikrokonwersja**:
-* **Przepalanie budżetu na ruch o niskiej intencji:** Kampanie płatne kierują tysiące użytkowników na produkty, które generują odsłony, lecz nie konwertują (niski CR, wysoki koszt pozyskania).
-* **Niedoszacowany asortyment o wysokiej konwersji:** Produkty o naturalnie wysokim popycie i silnej intencji zakupowej często nie otrzymują odpowiedniego wsparcia budżetowego z powodu braku widoczności w zagregowanych raportach GA4.
-* **Brak diagnostyki wąskich gardeł w lejku:** Tradycyjna analityka rzadko wskazuje, na którym dokładnie etapie odpada klient: czy problemem jest karta produktu i oferta (Views $\to$ Cart Add), czy bariery w procesie zakupowym (Cart Add $\to$ Purchase).
+W e-commerce opieranie budżetów wyłącznie na standardowym raporcie Last-Touch z Google Analytics prowadzi do trzech kosztownych błędów:
+1. **Błędna ocena kampanii wizerunkowych i prospectingowych:** Kampanie sprowadzające nowych klientów są wyłączane, ponieważ „nie domykają sprzedaży bezpośrednio”, a ruch organiczny i bezpośredni zbiera darmowe laury za zamówienia, których sam nie zainicjował.
+2. **Niewidoczne przepalanie budżetu:** Kampanie generujące ogromny ruch wyglądają dobrze w raportach zasięgowych, ale po nałożeniu kosztów okazują się nierentowne (wysoki CPA, niski koszyk).
+3. **Brak wiedzy o tempie zakupu:** Bez analizy kohortowej marketingu nie wiadomo, czy remarketing ma trwać 3 dni, 7 dni czy miesiąc.
 
-**Cel projektu:** Budowa zautomatyzowanego potoku danych, który kategoryzuje produkty w macierzy efektywności (*Traffic vs. Conversion Matrix*), wizualizuje mikro-lejki zakupowe per SKU i generuje gotowe, operacyjne rekomendacje marketingowe.
+**Cel projektu:** Odpowiedzieć na pytania: które kampanie skalować, które uciąć natychmiast, dlaczego klienci porzucają koszyki i jak rozkłada się konwersja w czasie.
+
 
 
 <br>
 
 
 
-## 2. Architektura i Przepływ Danych
+## 2. Przepływ Danych (Workflow)
 
 ```text
-Surowe eksporty GA4 (.csv: kampanie + kategorie)
-       │
-       ▼
-1. Skrypt Python (Pandas) - ga4_data_pipeline.py
-   ├── Obsługa kodowania UTF-8-sig i pomijanie błędnych linii
-   ├── Audyt jakości: kontrola typów, braków (isna), duplikatów i statystyk
-   └── Normalizacja schematu do spójnych kolumn analitycznych
-       │
-       ▼
-2. Warstwa Modelowania i Logiki Biznesowej SQL - widok products_analysis
-   ├── Złączenie LEFT JOIN z pre-agregacją kategorii (eliminacja iloczynu kartezjańskiego)
-   ├── Kategoryzacja ruchu: Paid Marketing vs. Free source
-   ├── Odcięcie szumu statystycznego: HAVING SUM(items_viewed) >= 10
-   ├── Autorska metryka: Volume Efficiency Score + flaga Cart Intent
-   └── Window Functions: DENSE_RANK() globalnie, w kategorii i w kampanii
-       │
-       ▼
-3. Raport Decyzyjny Power BI
-   ├── Strona 1: Executive KPI + Macierz Ruch vs Konwersja (Views vs CR vs Revenue)
-   ├── Report-Page Tooltip: Dynamiczny mikro-lejek (Views → Cart adds → Purchases)
-   └── Strona 2: Karta produktu, trend sprzedaży w czasie i silnik rekomendacji operacyjnych
+Surowe dane z GA4 i koszty kampanii
+       ↓
+Czyszczenie danych, normalizacja nazw i wydzielenie Comparison Engine z ogólnego 'refferal'
+       ↓
+Modelowanie atrybucji (First-Touch vs Last-Touch)
+       ↓
+Integracja kosztów mediowych i wyliczenie ROAS, CPA, AOV, ARPU
+       ↓
+Analiza kohortowa opóźnienia zakupu (Day 0 vs D1-3 vs D4-7 vs >7)
+       ↓
+Diagnostyka 5-etapowego lejka zakupowego (Analiza Drop-off)
+       ↓
+Segmentacja kampanii i rekomendacje budżetowe
+       ↓
+Generowanie samodzielnego raportu HTML z wykresami Plotly
 ```
 
 
 <br>
 
 
-## 3. Realizacja Techniczna
+### Moduły Analityczne i Wnioski Cząstkowe
 
-### 1) Python - Inżynieria Danych, Profilowanie i Czyszczenie (`ga4_data_pipeline.py`)
+1. **Atrybucja First vs Last Touch (`01_first_vs_last_touch.py`):**
+   * Wykazanie asystującej roli kampanii Paid Search (PowerBrand) oraz domykającej roli ruchu organicznego SEO (+4.5k PLN w modelu Last-Touch).
+2. **Macierz Jakości Ruchu (`02_user_performance.py`):**
+   * Podział źródeł na 4 segmenty jakościowe w oparciu o progi CR (2.0%) i AOV (500 PLN). Identyfikacja ruchu AI Assistant jako kanału o najwyższym CR (5,13%).
+3. **Efektywność Kosztowa i Lejek (`03_traffic_vs_revenue_analysis.py`):**
+   * Wyliczenie jednostkowych kosztów pozyskania (CPA) i zwrotu (ROAS). Diagnoza wąskiego gardła checkoutu (odpadanie 76,5% użytkowników między koszykiem a zakupem).
+4. **Analiza Latencji Zakupowej (`04_cohort_analysis.py`):**
+   * Pomiar czasu decyzji zakupowej - ~75-88% transakcji finalizowanych jest w Day 0, a okno decyzyjne zamyka się w 7 dniach.
+5. **Dashboard Zarządczy (`05_final_insights_and_recommendations.py`):**
+   * Zagregowanie wszystkich ustaleń w interaktywny raport HTML z kartami KPI, tabelą decyzyjną i wizualizacjami Plotly.
 
-* **Odporność na błędy parsowania:** Zastosowanie kodowania `utf-8-sig` (neutralizacja BOM) oraz parametru `on_bad_lines="skip"`.
-* **Profilowanie i audyt jakości:** Kontrola pierwszych rekordów (`head(3)`), wymiarów zbioru (`shape`), weryfikacja typów danych (`dtypes`), braków wartości (`isna().sum()`) oraz zliczanie duplikatów (`duplicated().sum()`).
-* **Normalizacja schematu danych:** Automatyczne mapowanie polskich nagłówków raportowych GA4 na jednolity standard techniczny (`product_name`, `campaign_name`, `category_name`, `items_viewed`, `items_added_to_cart`, `items_purchased`, `item_revenue`).
-* **Przygotowanie pod SQL:** Zapis wystandaryzowanych zbiorów do czystych plików CSV (`encoding="utf-8-sig"`, `index=False`) gotowych do zasilenia tabel w bazie danych.
-
------
-<details>
-<summary><b>Rozwiń kod źródłowy: Python ETL (ga4_data_pipeline.py)</b></summary>
-
-
-```python
-
-import pandas as pd
-
-# Terminal display configuration
-pd.set_option('display.max_columns', None)
-pd.set_option('display.width', 1000)
-
-file_campaign = "data/products_campaign.csv"
-file_category = "data/products_category.csv"
-
-# Schema mapping GA4 raw export
-camp_mapping = {
-    'Nazwa': 'product_name',
-    'Sesja – kampania': 'campaign_name',
-    'Wyświetlone produkty': 'items_viewed',
-    'Produkty dodane do koszyka': 'items_added_to_cart',
-    'Kupione produkty': 'items_purchased',
-    'Przychody z produktu': 'item_revenue'
-}
-
-cat_mapping = {
-    "Nazwa": "product_name",
-    "Kategoria produktu": "category_name",
-    "Wyświetlone produkty": "items_viewed",
-    "Produkty dodane do koszyka": "items_added_to_cart",
-    "Kupione produkty": "items_purchased",
-    "Przychody z produktu": "item_revenue",
-}
-
-#Loads raw CSV file, performs data integrity checks and logs quality metrics.
-def load_and_audit(file_path):
-    df = pd.read_csv(file_path, encoding="utf-8-sig", on_bad_lines="skip", sep=",")
-    print(f"{df.head(3)}")
-    print(f"Dimensions: {df.shape}")
-    print(f"Data types: {df.dtypes}")
-    print(f"Missing values:{df.isna().sum()}")
-    print(f"Duplicate rows count: {df.duplicated().sum()}")
-    return df
-
-#Sanitizes records, maps column names, and exports ready-to-load CSV for SQL.
-def clean_and_export(df, mapping, output_path):
-    df_clean = df.rename(columns=mapping)
-    df_clean.to_csv(output_path, index=False, encoding="utf-8-sig")
-    print(f"Successfully exported:{output_path}")
-    return df_clean
-
-if __name__ == "__main__":
-    df_camp_raw = load_and_audit(file_campaign, "products_campaign")
-    df_cat_raw = load_and_audit(file_category, "products_category")
-
-    df_camp = clean_and_export(df_camp_raw, camp_mapping, "data/processed/campaign.csv")
-    df_cat = clean_and_export(df_cat_raw, cat_mapping, "data/processed/category.csv")
-
-
-
-```
-</details>
-
-
-<br>
-
-
-### 2) SQL - Modelowanie i Logika Biznesowa
-
-* **Deduplikacja relacji:** Pre-agregacja tabeli kategorii za pomocą `SELECT DISTINCT` w CTE zapobiega powielaniu wierszy i sztucznemu zawyżaniu przychodów w `LEFT JOIN`.
-* **Segmentacja źródeł ruchu:** Agregacja kampanii do przejrzystych grup biznesowych: `Paid Marketing` (Google Ads Search, PMax, porównywarka cen) vs `Free source` (Organic, Direct).
-* **Filtr szumu statystycznego:** Zastosowanie progu `HAVING SUM(items_viewed) >= 10` eliminuje artefakty analityczne (np. 1 wyświetlenie i 1 zakup dające sztuczny CR = 100%).
-* **Zaawansowane wskaźniki i funkcje okna:**
-  * **Volume Efficiency Score:** Premiuje produkty generujące realny wolumen transakcji przy wysokim CR:
-
-$$\text{Volume Efficiency Score} = \text{Total Purchased} \times \left( \frac{\text{Total Purchased}}{\text{Total Viewed}} \right)$$
-
-  * **Flaga `cart_intent`:** Wskaźnik binarny informujący, czy produkt wywołał intencję zakupową (`total_cart_adds > 0`).
-  * **Hierarchia sprzedaży:** Obliczenie pozycji produktu za pomocą `DENSE_RANK() OVER (...)` osobno w ramach kampanii, kategorii oraz całego katalogu sklepu.
-
-    
------
-
-<details>
-<summary><b>Rozwiń kod źródłowy: SQL (products_analysis.sql)</b></summary>
-
-
-```sql
-CREATE OR REPLACE VIEW products_analysis AS
-
-/* join two tables */
-WITH base_joined AS (
-	SELECT 
-	    p.product_name,
-	    p.campaign_name,
-	    cat.category_name,
-	    p.items_viewed,
-	    p.items_added_to_cart,
-	    p.items_purchased,
-	    p.item_revenue
-	FROM ga4_products p
-	LEFT JOIN (
-	    SELECT DISTINCT 
-	        product_name, 
-	        category_name 
-	    FROM ga4_category
-	) cat 
-	    ON p.product_name = cat.product_name
-),
-
-
-
-aggregated_products AS(
-	SELECT 
-	product_name,
-	category_name,
-	COALESCE(NULLIF(campaign_name, '(not set)'), 'unidentified source') AS campaign_name,
-	
-	/*compare paid marketing vs free traffic*/
-	CASE 
-		WHEN campaign_name IN ('PowerBrand-Shopping', 'PowerBrand – ElectroStore – Search Website','PMax | DiamondTools | Sprzedaż | Polska', 'comparison_engine / referral') 
-	    THEN 'Paid Marketing'
-		ELSE 'Free source'
-	END AS traffic_channel_type,
-	
-	
-	SUM(items_viewed) AS total_viewed,
-	SUM(items_added_to_cart) AS total_cart_adds,
-	SUM(items_purchased) AS total_purchased,
-	SUM(item_revenue) AS total_revenue
-	
-	FROM base_joined
-	
-	GROUP BY product_name, category_name, campaign_name, traffic_channel_type
-	/*filter out low-traffic items (<10 views) to eliminate statistical noise in conversion rate calculation*/
-	HAVING SUM(items_viewed)>=10
-)
-
-
-SELECT 
-product_name,
-category_name,
-campaign_name,
-traffic_channel_type,
-total_viewed,
-total_cart_adds,
-total_purchased,
-total_revenue,
-
-/*Check if anyone added the item to cart */
-CASE 
-	WHEN total_cart_adds>0 THEN 1
-	ELSE 0
-END AS cart_intent,
-
-/*find top products based on sales and conversion, ignoring price*/
-ROUND(total_purchased*(total_purchased*1.0/NULLIF(total_viewed,0)),3) AS volume_efficiency_score,
-
-/*rank products by revenue: indside the campaign and overall in the store*/
-DENSE_RANK() OVER (PARTITION BY campaign_name ORDER BY total_revenue DESC) AS product_rank_in_campaign,
-DENSE_RANK() OVER (PARTITION BY category_name ORDER BY total_revenue DESC) AS product_rank_in_category,
-DENSE_RANK() OVER (ORDER BY total_revenue DESC) AS global_revenue_rank
-
-FROM aggregated_products
-ORDER BY global_revenue_rank ASC;
-
-```
-
-</details>
-
-
-<br>
-
-
-## 4. Raport Power BI & Warstwa Wizualna
-
-
-> **Modelowanie danych**: Utworzono dedykowaną tabelę kalendarza (calendar) w DAX z dynamicznym zakresem dat (relacja 1:N z faktami) w celu obsługi kalkulacji Time Intelligence i ciągłości osi czasu, a także osobną tabelę wymiaru produktów (Dim_Product), aby uniknąć relacji wiele-do-wielu (M:N) i zapewnić czysty schemat gwiazdy.
-<br>
-
-
-### 1) Strona 1: Executive Overview & Macierz Efektywności Produktowej
 
 
 <br>
 
 
 
-<img width="1377" height="773" alt="image" src="https://github.com/user-attachments/assets/54581925-dc93-4893-b3ca-82ea202db40b" />
+## 3. Dane i Przygotowanie Zbioru
+
+Pipeline integruje 6 plików z danymi eksportowanymi z GA4 oraz koszty płatnych kampanii:
+* `sales_performance.csv` - transakcje i przychody w modelu Last-Touch.
+* `first_touch_users.csv` - pierwsze źródła wizyt nowych użytkowników.
+* `traffic_and_revenue.csv` - wolumeny użytkowników, transakcji i przychodu.
+* `campaign_costs.csv` - realne wydatki reklamowe na kampanie.
+* `funnel_events.csv` - zdarzenia lejka: `session_start`, `view_item`, `add_to_cart`, `begin_checkout`, `purchase`.
+* `cohort_analysis_campaigns.csv` & `cohort_analysis_sources.csv` - dzienne interwały powrotów i zakupów.
 
 
-<p>&nbsp;</p>
+<br>
 
 
-* **Karty KPI:** Kluczowe wskaźniki sklepu na jednym ekranie: łączny współczynnik konwersji (`CR = 4%`), średnia wartość koszyka (`AOV = 416,21 zł`), przychód (`Revenue = 129,86 tys. zł`) oraz zrealizowane transakcje (`Purchase = 312`).
+
+### 1) Czyszczenie Danych
+* **Wydzielenie Comparison Engine z ruchu referral:** Comparison Engine w GA4 wpada domyślnie jako zwykły odsyłacz (`referral`). Ponieważ to kanał płatny za klik (CPC), został odseparowany od darmowych poleceń, aby nie fałszować rentowności.
+* **Standaryzacja braków i `(not set)`:** Puste wartości i ucięte parametry UTM zunifikowano do postaci `Not set (not set)`.
+* **Usuwanie duplikatów systemowych GA4:** Oczyszczono zbiory kohortowe z wierszy sumarycznych `RESERVED` oraz zdublowanych rekordów z drugiego zakresu dat.
+
+
+<br>
+
+
+### 2) Inżynieria Wskaźników
+
+- **Delta Atrybucji:** Różnica między przychodem zainicjowanym (First-Touch) a domkniętym (Last-Touch):
+
+
+<br>
+
+
+$$
+\Delta \text{Przychód} = \text{Przychód}_{\text{FT}} - \text{Przychód}_{\text{LT}}
+$$
+
+
+<br>
+
+
+- **Zgodność Modeli (Match Rate):** Pokazuje, na ile dany kanał domyka sprzedaż w tym samym źródle, w którym ją zaczął:
+
+
+<br>
+
+
+$$
+\text{Match Rate} = \frac{\min(\text{Przychód}_{\text{FT}}, \text{Przychód}_{\text{LT}})}{\max(\text{Przychód}_{\text{FT}}, \text{Przychód}_{\text{LT}})} \times 100
+$$
+
+
+<br>
+
+
+- **Wskaźniki Rentowności Mediów (ROAS & CPA):**
+
+
+<br>
+
+
+$$
+\text{ROAS} = \frac{\text{Przychód}}{\text{Koszt}}, \quad \text{CPA} = \frac{\text{Koszt}}{\text{Liczba Transakcji}}
+$$
+
+
+<br>
+
+
+- **Wycinek kohortowy:** Przeliczenie skumulowanych transakcji w GA4 na faktyczny, inkrementalny przyrost sprzedaży w dniach: **Day 0 (ten sam dzień)**, **Days 1-3**, **Days 4-7** i **Powyżej 7 dni**.
+
+
+<br>
+
+
+### 3) Przestrzeń Zmiennych i Podział Źródeł
+* **Ruch bezpłatny:** `(direct)`, `(organic)`, `(referral)`, `Shopping Free Listings`, `(ai-assistant)`, `Not set (not set)`.
+* **Kampanie płatne:** `comparison_engine / referral`, `PowerBrand – ElectroStore – Search Website`, `PowerBrand-Shopping`, `PMax | DiamondTools`, `(cross-network)`, `adbox_comparison`, `DiamondTools discount`, `aku`.
+
+
+<br>
+
+
+### 4) Macierz Kwalifikacji Kampanii
+* **Core / High-Value:** Wysoki koszyk (AOV $\ge$ 500 PLN) i wysoki zwrot na usera (ARPU powyżej mediany).
+* **Strong Conversion:** Stabilna konwersja (CR $\ge$ 2.0%).
+* **Low AOV:** Zamówienia drobne, wymagające cross-sellingu.
+* **Needs Audit:** Kampanie bez ani jednej transakcji.
+
+
+<br>
+
+
+## 4. Ewaluacja i Zestawienie Źródeł
+
+Zbiorcze zestawienie efektywności wszystkich analizowanych źródeł ruchu:
+
+
+<br>
+
+
+<div style="overflow-x: auto; white-space: nowrap;">
+
+| Source / Campaign | Users | Trans. | Revenue (PLN) | ROAS | CPA (PLN) | AOV (PLN) | CR % | % Immediate (D0) | First/Last Match | Recommendation |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **comparison_engine / referral** | 3 841 | 87 | 105&nbsp;711.99 | 12.31 | 98.72 | 1&nbsp;215.08 | 2.27% | 72.7% | 100.0% | **Protect & Fund** |
+| **PowerBrand – ElectroStore – Search Website** | 4 343 | 45 | 43&nbsp;398.90 | 3.63 | 265.86 | 964.42 | 1.04% | 73.5% | 90.7% | **Maintain & Optimize** |
+| **(direct)** | 824 | 26 | 15&nbsp;644.72 | - | - | 601.72 | 3.16% | 84.6% | 98.1% | **Leverage & Retain** |
+| **(organic)** | 1 619 | 16 | 13&nbsp;940.86 | - | - | 871.30 | 0.99% | 76.9% | 67.7% | **Leverage & Retain** |
+| **PowerBrand-Shopping** | 13 783 | 62 | 13&nbsp;928.87 | 1.08 | 208.41 | 224.66 | 0.45% | 80.0% | 89.5% | **Audit & Restructure** |
+| **PMax \| DiamondTools** | 638 | 19 | 6&nbsp;963.90 | 3.65 | 100.51 | 366.52 | 2.98% | 81.0% | 94.5% | **Maintain & Optimize** |
+| **(referral)** | 510 | 5 | 4&nbsp;137.48 | - | - | 827.50 | 0.98% | 0.0% | 87.3% | **Leverage & Retain** |
+| **(ai-assistant)** | 39 | 2 | 2&nbsp;031.56 | - | - | 1&nbsp;015.78 | 5.13% | 50.0% | 100.0% | **Leverage & Retain** |
+| **Not set (not set)** | 123 | 6 | 1&nbsp;607.22 | - | - | 267.87 | 4.88% | 81.8% | 52.6% | **Leverage & Retain** |
+| **Shopping Free Listings** | 59 | 2 | 767.13 | - | - | 383.56 | 3.39% | 50.0% | 79.0% | **Leverage & Retain** |
+| **(cross-network)** | 204 | 2 | 671.80 | 1.13 | 296.25 | 335.90 | 0.98% | 100.0% | 47.5% | **Audit & Restructure** |
+| **Zero-conversion paid (3 campaigns)\*** | 36 | 0 | 0.00 | 0.00 | - | 0.00 | 0.00% | 0.0% | 0.0% | **Pause / Cut Spend** |
+
+
+*Obejmuje: `adbox_comparison`, `DiamondTools discount`, `aku`.*
+</div>
+
+
+
+<br>
+
+
+
+### Kluczowe Wnioski Biznesowe
+
+1) **Comparison Engine to filar rentowności sklepu:** 105,7k PLN przychodu, wysoki koszyk (1215 PLN) i najwyższy ROAS 12,31. Ruch z porównywarki przychodzi z określoną intencją - 72,7% użytkowników dokonuje zakupu od razu, a pozostała część traktuje sklep jako bazę odniesienia i wraca w ciągu tygodnia.
   
-* **Macierz Efektywności Produktowej (*Product Performance Matrix — Traffic vs. CR*):**
+2) **Dramatyczna nieefektywność `PowerBrand-Shopping`:** Kampania ściągnęła ponad połowę całego ruchu sklepu (13,7k wizyt) i pochłonęła rekordowy budżet (12,9k PLN), dając ledwo próg rentowności (ROAS 1,08). CPA na poziomie 208 PLN przy średnim koszyku 225 PLN nie zostawia prawie żadnego zysku i oznacza realną stratę po odliczeniu kosztu towaru i logistyki.
+
+3) **Synergia Paid Search z SEO:** Płatna kampania `PowerBrand – ElectroStore – Search Website` inicjuje duży ruch u nowych klientów (o 4,4k PLN więcej w First-Touch niż w Last-Touch). Z kolei Organic Search domyka o 4,5k PLN więcej w Last-Touch. Można więć stwierdzić, że użytkownicy widzą reklamę płatną, szukają opinii, a potem wpisują nazwę sklepu w Google i kupują organicznie.
+
+4) **Wysoki potencjał ruchu z asystentów AI:** Źródło `(ai-assistant)` pomimo tego, że miało tylko 39 użytkowników, wygenerowało 2 zakupy na łączną kwotę ponad 2 000 PLN (CR = 5,13%, AOV > 1 000 PLN). To bardzo obiecujący kanał wczesnego etapu.
+
+
+<br>
+
+
+### Symulacja Realokacji Budżetu
+
+- Obcięcie budżetu `PowerBrand-Shopping` o 50% uwalnia ok. **6 460 PLN**.
 
   
-  * **Oś X:** `views` (Ruch / Wolumen odsłon)
-  * **Oś Y:** `CR` (Współczynnik konwersji)
-  * **Wielkość bąbelka:** `total_revenue` (Wartość przychodu)
-  * **Dynamiczne linie odniesienia** dzielą asortyment na 4 segmenty decyzyjne (wybierane dedykowanym filtrem `Choose matrix segment`):
-    * **High Yield (Wysoki ruch, wysoki CR):** Motory przychodowe biznesu; wymagają priorytetu w stanach magazynowych i stabilnego wsparcia reklamowego.
-    * **High Potential (Niski ruch, wysoki CR):** Produkty o ponadprzeciętnej konwersji, którym brakuje skali; główni kandydaci do natychmiastowego doskalowania budżetem w Ads (np. dedykowane kampanie PMax).
-    * **Requires Optimization (Wysoki ruch, niski CR):** Produkty przepalające budżet; wymagają audytu strony produktowej (CRO), weryfikacji cen na tle konkurencji lub zawężenia słów kluczowych.
-    * **Underperforming (Niski ruch, niski CR):** Asortyment nieefektywny; rekomendacja wygaszenia promocji, wyprzedaży lub sprzedaży wiązanej (bundling).
-      
-* **Zestawienia rynkowe:** Słupkowe analizy przychodu w podziale na kanały marketingowe (dominacja ruchu Referral i Search) oraz kluczowe kategorie (Narzędzia Ogrodowe, Elektronarzędzia).
+- Przeniesienie 70% tej kwoty na Comparison Engine (podniesienie stawek CPC na marżowych produktach) i 30% na PMax DiamondTools pozwala podnieść całościowy ROAS konta z **4,12 do ponad 6,50** bez straty wolumenu sprzedaży.
 
 
 <br>
 
 
-### 2) Dedykowany Tooltip: Mikro-Lejek Zakupowy Produktu (*Report Page Tooltip*)
+## 5. Wykresy i Analityka Wizualna
+
+### 1) Rentowność Kampanii Płatnych: ROAS vs CPA
+Wykres bąbelkowy zestawiający koszt pozyskania klienta (CPA) z mnożnikiem zwrotu z reklamy (ROAS). Wielkość bąbla odzwierciedla wolumen przychodu.
+
+
+<br>
+
+
+<img width="1535" height="737" alt="image" src="https://github.com/user-attachments/assets/3e9926dc-3a98-4134-a1c0-7929f57dfec6" />
+
+
+
+<br>
+
+
+<br>
+
+
+**Wniosek:** Kampanie w lewym górnym rogu (Comparison Engine) przynoszą wysoki zysk niskim kosztem. Kampanie w prawym dolnym rogu (`PowerBrand-Shopping`, `cross-network`) drenują budżet.
+
+
+<br>
+
+
+### 2) Czas do Zakupu: Analiza Kohortowa Latencji
+Poziomy wykres skumulowany pokazujący, ile dni upływa od pierwszej wizyty do zakupu w poszczególnych źródłach.
+
+
+<br>
+
+
+<img width="1517" height="853" alt="image" src="https://github.com/user-attachments/assets/61eb1e1e-7865-4922-ab90-fa89d6a1221c" />
+
+
+
+<br>
+
+
+<br>
+
+
+**Wniosek:** **~75%% klientów sklepu internetowego kupuje tego samego dnia (Day 0)**. Użytkownicy rozważający zakup dłużej potrzebują maksymalnie 1-7 dni (20-27% transakcji na Comparison Engine i Searchu). Nie ma sensu prowadzić remarketingu dłużej niż 7 dni.
+
+
+<br>
+
+
+### 3) 5-Etapowy Lejek Zakupowy (Gdzie Uciekają Klienci)
+Wykres lejkowy zdarzeń e-commerce z interaktywnym przełącznikiem kampanii.
+
+
+<br>
+
+
+<img width="1485" height="706" alt="image" src="https://github.com/user-attachments/assets/04f9121b-9d34-4d7e-8fcb-c48377723063" />
+
+
+
+<br>
+
+
+<br>
+
+
+**Główny problem e-commerce:** Na etapie przejścia z `begin_checkout` do `purchase` odpada aż **76,5% użytkowników** (tylko 23,5% finalizuje zamówienie). Klienci dodają produkty do koszyka i wchodzą w formularz, po czym rezygnują - wskazuje to na brak preferowanych metod płatności, wymóg rejestracji lub niespodziewane koszty dostawy.
+
 
 
 <br>
 
 
 
-<img width="532" height="365" alt="image" src="https://github.com/user-attachments/assets/e702026c-1a52-4be8-aef1-280c1e640462" />
+## 6. Stos Technologiczny
 
-
-<p>&nbsp;</p>
-
-
-Najechanie kursorem na dowolny bąbelek na wykresie wywołuje spersonalizowaną podpowiedź wizualną z **pełnym mikro-lejkiem zakupowym** dla wskazanego produktu:
-
-
-$$\text{Views } (222) \longrightarrow \text{Cart adds } (176) \longrightarrow \text{Purchase } (71)$$
-
-
-Tooltip natychmiast prezentuje jednostkowy przychód, CR oraz AOV dla wybranego SKU, umożliwiając błyskawiczną identyfikację, czy konwersja spada na etapie koszyka, czy samej oferty.
+- **Język i biblioteki bazowe:** Python 3.10+, Pandas, NumPy
+- **Wizualizacja danych:** Plotly Express, Plotly Graph Objects
+- **Frontend raportu:** Samodzielny szablon HTML5/CSS3 zintegrowany z silnikiem Plotly.js - otwiera się lokalnie w przeglądarce bez konieczności stawiania serwera.
 
 
 <br>
 
 
 
-### 3)Strona 2: Karta Produktu, Analiza Trendu i Silnik Rekomendacji
-
-
-<br>
-
-
-<p align="center">
-  <img width="1375" height="772" alt="image" src="https://github.com/user-attachments/assets/b74dd08c-a63c-46e4-bf5a-2177281961d0" />
-</p>
-
-
-<p>&nbsp;</p>
-
-
-**Interaktywna nawigacja:** Płynne przejście do widoku szczegółowego przyciskiem **„View product trend”** oraz globalne zerowanie kontekstu filtrowania przyciskiem **„Clear all slicers”**.
-**Trend przychodów w czasie:** Wykres liniowy sprzedaży ujawniający dynamikę popytu, sezonowość oraz reakcję na piki promocyjne.
-**Tabela Rekomendacji Strategicznych (*Strategic Recommendations*):** Silnik regułowy łączący metryki produktu i kampanii z precyzyjnymi akcjami operacyjnymi:
-  * **Dla ruchu referral o wysokim CR (43%):** *Maintain ad spend and feature as anchors to boost underperforming campaigns*.
-  * **Dla kampanii Search o niskim CR (2%):** *Drive conversion through promotional offers, streamlined checkout, fast delivery, cross-selling, and targeted SEO/keywords*.
-  * **Dla źródeł niszowych (wysoki CR, mały wolumen):** *Increase marketing and advertising budget, improve SEO, and explore brand partnerships*.
-
-
-<br>
-
-
-
-## 5. Kluczowe Wnioski Biznesowe
-
-1. **Efektywność kanału Referral:** Źródła polecające generowały najwyższy współczynnik konwersji i najwyższe AOV przy znacznie niższym jednostkowym koszcie niż generyczne kampanie Search.
-2. **Wąskie gardła na etapie finalizacji zamówienia:** Analiza mikro-lejków w tooltipach wykazała, że wybrane produkty generowały wysoki wskaźnik dodania do koszyka (duże zainteresowanie), lecz notowały gwałtowny spadek na etapie płatności — bezpośrednia rekomendacja do weryfikacji progów darmowej dostawy i metod płatności.
-3. **Optymalizacja alokacji budżetu Ads:** Identyfikacja produktów w segmencie *Requires Optimization* pozwoliła zarekomendować wykluczenie nieefektywnych fraz kluczowych i przesunięcie uwolnionego budżetu na asortyment z grupy *High Potential*.
-
-
-<br>
-
-
-## 6. Stack Technologiczny
-
-* **Baza Danych & SQL**: PostgreSQL (CTE, Window Functions, agregacje warunkowe)
-* **Wizualizacja & BI**: Microsoft Power BI Desktop (DAX, Report-Page Tooltips, Drill-through, Page Interactions)
-* **Źródło Danych**: Eksporty zdarzeń e-commerce z Google Analytics 4 (GA4)
-
-
-<br>
-
-
-## 7. Struktura Repozytorium
+## 7. Struktura Projektu
 
 ```text
-ecommerce-ga4-performance-analytics/
+ecommerce-traffic-roi-and-attribution/
 ├── data/
-│   ├── products_campaign.csv        # Raw GA4 export (campaign dimension)
-│   ├── products_category.csv        # Raw GA4 export (category dimension)
-│   └── processed/
-│       ├── campaign.csv             # Cleaned campaign dataset
-│       └── category.csv             # Cleaned category dataset
-├── ecommerce_performance_dashboard.pbix   # Power BI report
-├── ga4_data_pipeline.py             # Python data cleansing & ETL script
-├── products_analysis.sql            # View creation and business logic script
-├── README.md
-└── README.pl.md
+│   ├── sales_performance.csv              # Transakcje i przychody Last-Touch
+│   ├── first_touch_users.csv              # Źródła pozyskania nowych użytkowników (First-Touch)
+│   ├── traffic_and_revenue.csv            # Ruch i przychód per kampania
+│   ├── campaign_costs.csv                 # Koszty reklamowe kampanii płatnych
+│   ├── funnel_events.csv                  # Zdarzenia na ścieżce zakupu (etapy lejka)
+│   ├── cohort_analysis_campaigns.csv      # Logi kohortowe GA4 (retencja i zakupy w czasie)
+│   └── cohort_analysis_sources.csv        # Logi kohortowe GA4 (źródła ruchu)
+├── 01_first_vs_last_touch.py              # Skrypt 1: Porównanie modeli atrybucji (First vs Last Touch)
+├── 02_user_performance.py                 # Skrypt 2: Macierz segmentacji źródeł (CR vs AOV vs ARPU)
+├── 03_traffic_vs_revenue_analysis.py      # Skrypt 3: Analiza skali ruchu, ROAS, CPA oraz lejka konwersji
+├── 04_cohort_analysis.py                  # Skrypt 4: Analiza kohortowa opóźnienia zakupu (latencja dniowa)
+├── 05_final_insights_and_recommendations.py # Skrypt 5: Integracja metryk i generator raportu HTML
+├── executive_summary_report.html          # Samodzielny, interaktywny dashboard zarządczy
+├── requirements.txt                       # Wymagane biblioteki Pythona
+├── README.md                              # Dokumentacja w języku angielskim
+└── README.pl.md                           # Dokumentacja w języku polskim
+
 ```
 
 
 <br>
 
 
-## 8. Instrukcja Uruchomienia
+## 8. Jak Uruchomić Projekt
 
-1) Sklonuj repozytorium:
+#### 1) Klonowanie repozytorium
+```bash
+git clone https://github.com/laura-szczerbowska/ecommerce-traffic-roi-and-attribution.git
+cd ecommerce-traffic-roi-and-attribution
+```
+
+
+
+#### 2) Środowisko wirtualne i instalacja zależności
+
+* Utworzenie środowiska wirtualnego
+```bash
+python -m venv .venv
+```
+
+* Aktywacja środowiska (Linux/macOS)/(Windows PowerShell):
+```bash
+source .venv/bin/activate / .\.venv\Scripts\Activate.ps1
+```
+
+* Instalacja wymaganych pakietów
+```bash
+pip install -r requirements.txt
+```
+
+
+
+#### 3) Generowanie dashboardu zarządczego
 
 ```bash
-git clone https://github.com/laura-szczerbowska/ecommerce-ga4-performance-analytics.git
-ecommerce-ga4-performance-analytics
+python 05_final_insights_and_recommendations.py
 ```
 
-2) Uruchom potok czyszczenia danych:
+Skrypt przetworzy pliki CSV, obliczy wskaźniki, wygeneruje gotowy plik executive_summary_report.html i automatycznie otworzy go w domyślnej przeglądarce.
 
-```bash
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install pandas
-python ga4_data_pipeline
-```
-
-3) Utwórz widok w bazie danych:
-
-* Zaimportuj wygenerowane pliki `campaign.csv` i `category.csv` jako tabele `ga4_products` i `ga4_category`.
-* Uruchom skrypt products_analysis.sql
-
-4) Uruchom dashboard:
-
-* Otwórz `eccomerce_performane_dashboard.pbix` w Power BI Desktop.
-* Odśwież dane wskazując swoją bazę SQL lub pliki wynikowe z folderu data/processed/
 
 
 <br>
 
 
 
-## 9. Perspektywy na przyszłość
-
-Potencjalne kierunki dalszego rozwoju modułu i infrastruktury analitycznej:
-* **Automatyzacja potoku danych:** Wdrożenie harmonogramowania potoku ETL z bezpośrednim zasilaniem przez BigQuery GA4 Export zamiast ręcznych zrzutów CSV.
-* **Integracja danych kosztowych (ROAS):** Podpięcie danych o wydatkach reklamowych z Google Ads API oraz Meta Ads API w celu kalkulacji pełnego wskaźnika zwrotu z nakładów na reklamę (ROAS).
-* **Zaawansowane modele predykcyjne:** Rozbudowa o segmentację klientów (RFM) oraz model prognozowania prawdopodobieństwa porzucenia koszyka na podstawie zdarzeń sesyjnych.
-* **Integracja stanów magazynowych:** Zestawienie wskaźników popytu i konwersji ze stanami magazynowymi w czasie rzeczywistym, aby automatycznie wstrzymywać kampanie dla produktów o niskim zapasie.
+## 9. Kierunki Dalszego Rozwoju
+- **Integracja z Google BigQuery**: Bezpośrednie pobieranie danych ze strumienia zdarzeń GA4 bez konieczności ręcznego eksportu plików CSV.
+- **Automatyczny alert wahań CPA**: Skrypt powiadamiający zespół (np. na Slacku), gdy koszt pozyskania transakcji (CPA) wzrośnie o ponad 30% tydzień do tygodnia.
 
 
 <br>
 
 
+## 10. Podsumowanie i Rekomendacje dla Zarządu
 
-## 10. Kluczowe wnioski
-
-Projekt łączy analitykę internetową GA4 z inżynierią danych i warstwą Business Intelligence, przekształcając surowe dane o ruchu w gotowe decyzje optymalizacyjne dla asortymentu sklepu:
-* **Eliminacja przepalania budżetu:** Zidentyfikowanie produktów w kwadrancie *Requires Optimization* (wysoki ruch, niski CR) pozwala na natychmiastowe obcięcie nieefektywnych fraz kluczowych i zaoszczędzenie budżetu reklamowego.
-* **Skalowanie rentowności:** Wykrycie produktów z grupy *High Potential* (niski ruch, wysoki CR) wskazuje asortyment gotowy do zwiększenia wydatków na promocję w kampaniach PMax i Search.
-* **Precyzyjna diagnostyka lejka:** Zastosowanie dedykowanego podglądu lejka umożliwia odróżnienie problemów oferty i prezentacji produktu od barier na etapie finalizacji koszyka i kasy.
-* **Kompletny warsztat Data Analytics:** Repozytorium demonstruje pełen cykl analityczny: od wczytania i sanityzacji danych w **Pythonie (Pandas)**, przez zaawansowaną logikę relacyjną i funkcje okna w **SQL (PostgreSQL)**, aż po wdrożenie raportu w **Power BI** wyposażonego w mikro-lejki w tooltipach, dwukierunkowe interakcje i silnik rekomendacji operacyjnych.
+Wdrożenie wniosków z analizy pozwala na natychmiastowe oszczędności i wzrost rentowności:
+- **Natychmiastowe cięcie kosztów**: Obcięcie budżetu nierentownej kampanii PowerBrand-Shopping o 50% oraz wyłączenie 'zerowych' kampanii (adbox_comparison, aku, DiamondTools discount) pozwala zaoszczędzić ok. 6 800 PLN budżetu reklamowego kwartalnie.
+- **Doinwestowanie Comparison Engine**: Ruch z porównywarki generuje 12-krotny zwrot (ROAS 12,31). Należy zabezpieczyć budżet i podnieść stawki na najlepiej konwertujące produkty, aby nie tracić wyświetleń przez wyczerpane saldo.
+- **Naprawa checkoutu priorytetem przed zwiększaniem ruchu**: Sprowadzanie nowego ruchu przy porzucalności kasy na poziomie 76,5% to marnowanie budżetu. Wdrożenie płatności BLIK jednym kliknięciem oraz zakupów bez rejestracji podniesie zyski szybciej niż jakakolwiek nowa kampania reklamowa.
+- **Skrócenie okna remarketingu**: Kampanie remarketingowe powinny skupić się na pierwszych 7 dniach od wizyty – po tym czasie szansa na domknięcie zakupu drastycznie spada.
