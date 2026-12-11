@@ -4,7 +4,7 @@
 
 # Wielokanałowa Analiza Efektywności Kampanii i Modeli Atrybucji w E-Commerce
 
-**Najważniejsze w projekcie:** analityka w Pythonie · atrybucja First- vs Last-Touch · kohorty opóźnienia zakupu · automatyczny raport HTML
+**Najważniejsze w projekcie:** analityka w Pythonie, atrybucja First- vs Last-Touch, kohorty opóźnienia zakupu, automatyczny raport HTML.
 
 Moduł analityczny badający efektywność kampanii płatnych i źródeł bezpłatnych w sklepie internetowym w okresie **od 8 maja do 5 sierpnia 2026**. Rozwiązuje on konkretny problem: pokazuje, jak skuteczniej alokować budżet bez opierania się wyłącznie na modelu Last-Touch oraz w których momentach procesu klienci rezygnują z zakupu.
 
