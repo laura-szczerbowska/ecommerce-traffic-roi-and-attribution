@@ -1,54 +1,38 @@
 <div align="right">
-  <strong>English</strong> | <a href="./README.pl.md">Polski</a>
+  <a href="./README.md">English</a> | <strong>Polski</strong>
 </div>
 
-# Multichannel Campaign Performance & Attribution Modeling in E-Commerce
+# Wielokanałowa Analiza Efektywności Kampanii i Modeli Atrybucji w E-Commerce
 
+**Najważniejsze w projekcie:** analityka w Pythonie · atrybucja First- vs Last-Touch · kohorty opóźnienia zakupu · automatyczny raport HTML
 
-An analytical module evaluating the performance of paid campaigns and organic traffic sources in an e-commerce store between **08.05 and 05.08.2026**. It addresses a critical business challenge: demonstrating how to allocate ad spend more effectively without relying solely on the Last-Touch model, while pinpointing exactly where users drop off along the purchase journey.
+Moduł analityczny badający efektywność kampanii płatnych i źródeł bezpłatnych w sklepie internetowym w okresie **od 8 maja do 5 sierpnia 2026**. Rozwiązuje on konkretny problem: pokazuje, jak skuteczniej alokować budżet bez opierania się wyłącznie na modelu Last-Touch oraz w których momentach procesu klienci rezygnują z zakupu.
 
-The project combines raw GA4 log preprocessing, profitability metrics calculation (ROAS, CPA, AOV), purchase latency cohort analysis, and a standalone script generating an interactive executive HTML dashboard. Dedicated scripts (01-04) execute focused analyses with bespoke visualisations and findings, which are subsequently consolidated in script 05 to deliver a cohesive executive summary report.
-
-> **Data Notice:**  
-> This analysis is grounded in real transaction records and behavioral logs extracted from an operational e-commerce store. All sensitive commercial metrics and monetary totals were anonymized and standardized (feature-scaled), fully preserving authentic behavioral patterns, conversion dynamics, and cross-channel relationships.
-
-
-
-<br>
-
-
-<br>
+Projekt łączy czyszczenie surowych logów GA4, kalkulację wskaźników rentowności (ROAS, CPA, AOV), analizę kohortową opóźnienia decyzji zakupowej oraz gotowy skrypt generujący interaktywny dashboard zarządczy w HTML. W poszczególnych skryptach (`01`-`04`) przeprowadzono odrębne analizy z dedykowanymi wizualizacjami i wnioskami, które następnie zagregowano w pliku `05`, tworząc spójny raport podsumowujący.
 
 
 
-## Executive Dashboard Preview
-
-A quick walkthrough of the interactive executive dashboard, covering filters, the conversion funnel, cohort analysis, and strategic business recommendations.
-
+> **Uwaga dotycząca danych:**  
+> Analiza bazuje na rzeczywistych danych transakcyjnych i logach behawioralnych pochodzących z funkcjonującego sklepu internetowego. Wszystkie wrażliwe dane biznesowe oraz wolumeny przychodowe zostały poddane procedurze anonimizacji i standaryzacji, co pozwoliło na pełne zachowanie realnych zależności, proporcji oraz wzorców konwersji przy zachowaniu poufności.
 
 
 <br>
 
 
 
+<br>
+
+## Wideo demonstracyjne
+
+Krótka prezentacja działania interaktywnego raportu zarządczego (filtry, lejek, kohorty i rekomendacje biznesowe)
+
+
+<br>
 
 
 
 
-
-
-https://github.com/user-attachments/assets/0bba1208-afd2-4955-9d4d-816013570960
-
-
-
-
-
-
-
-
-
-
-
+https://github.com/user-attachments/assets/7549c1da-bbde-4963-a660-0bac8d8346fd
 
 
 
@@ -61,157 +45,159 @@ https://github.com/user-attachments/assets/0bba1208-afd2-4955-9d4d-816013570960
 <br>
 
 
+## 1. Problem Biznesowy
 
-## 1. Business Problem
+W e-commerce opieranie budżetów wyłącznie na standardowym raporcie Last-Touch z Google Analytics prowadzi do trzech kosztownych błędów:
+1. **Błędna ocena kampanii wizerunkowych i prospectingowych:** Kampanie sprowadzające nowych klientów są wyłączane, ponieważ „nie domykają sprzedaży bezpośrednio”, a ruch organiczny i bezpośredni zbiera darmowe laury za zamówienia, których sam nie zainicjował.
+2. **Niewidoczne przepalanie budżetu:** Kampanie generujące ogromny ruch wyglądają dobrze w raportach zasięgowych, ale po nałożeniu kosztów okazują się nierentowne (wysoki CPA, niski koszyk).
+3. **Brak wiedzy o tempie zakupu:** Bez analizy kohortowej marketingu nie wiadomo, czy remarketing ma trwać 3 dni, 7 dni czy miesiąc.
 
-In e-commerce operations, allocating ad spend strictly according to standard Last-Touch GA4 reports causes three costly strategic mistakes:
-1. **Misjudging top-of-funnel & prospecting campaigns:** Channels introducing new buyers are prematurely paused because they do not "close" transactions directly, while Direct and Organic Search claim zero-marginal-cost credit for journeys initiated by paid ads.
-2. **Hidden budget bleeding:** High-volume traffic sources appear healthy on reach metrics, but once ad costs are integrated, they reveal unsustainable unit economics (prohibitive CPA, low average order values).
-3. **Misaligned remarketing windows:** Without empirical time-to-conversion cohort tracking, marketing teams guess whether remarketing budgets should run for 3 days, 7 days, or a month.
+**Cel projektu:** Odpowiedzieć na pytania: które kampanie skalować, które uciąć natychmiast, dlaczego klienci porzucają koszyki i jak rozkłada się konwersja w czasie.
 
-**Project Objective:** Deliver data-driven clarity on which campaigns to scale, which micro-budgets to cut immediately, why shoppers abandon checkout, and how purchase decisions unfold over time.
 
 
 <br>
 
 
-## 2. Data Workflow
+
+## 2. Przepływ Danych (Workflow)
 
 ```text
-Raw GA4 Event Logs & Ad Spend CSVs
+Surowe dane z GA4 i koszty kampanii
        ↓
-Data Cleaning, Label Standardization & Comparison Engine Channel Isolation
+Czyszczenie danych, normalizacja nazw i wydzielenie Comparison Engine z ogólnego 'refferal'
        ↓
-Attribution Modeling (First-Touch vs Last-Touch Delta)
+Modelowanie atrybucji (First-Touch vs Last-Touch)
        ↓
-Cost Integration & Unit Economics (ROAS, CPA, AOV, ARPU)
+Integracja kosztów mediowych i wyliczenie ROAS, CPA, AOV, ARPU
        ↓
-Cohort Purchase Latency Decomposition (Day 0 vs D1-3 vs D4-7 vs >D7)
+Analiza kohortowa opóźnienia zakupu (Day 0 vs D1-3 vs D4-7 vs >7)
        ↓
-5-Stage E-Commerce Funnel Diagnostics (Checkout Drop-off Analysis)
+Diagnostyka 5-etapowego lejka zakupowego (Analiza Drop-off)
        ↓
-Performance Segmentation Matrix & Tactical Recommendations
+Segmentacja kampanii i rekomendacje budżetowe
        ↓
-Stand-Alone Dark-Mode HTML Executive Dashboard Generation (Plotly.js)
+Generowanie samodzielnego raportu HTML z wykresami Plotly
 ```
 
 
 <br>
 
 
-### Analytical Modules & Script Scope
+### Moduły Analityczne i Wnioski Cząstkowe
 
-1. **First vs Last Touch Attribution (`01_first_vs_last_touch.py`):**
-   * Demonstrates the assisting role of Paid Search campaigns (PowerBrand) and the closing role of organic SEO traffic (+4.5k PLN under the Last-Touch model).
-2. **Traffic Quality Matrix (`02_user_performance.py`):**
-   * Segments sources into 4 performance tiers based on CR (2.0%) and AOV (500 PLN) thresholds. Identifies AI Assistant traffic as the highest-converting channel (CR = 5.41%).
-3. **Cost Efficiency & Funnel Diagnostics (`03_traffic_vs_revenue_analysis.py`):**
-   * Computes unit economics: Cost Per Acquisition (CPA) and Return on Ad Spend (ROAS). Pinpoints the primary checkout bottleneck (a 76.5% drop-off between checkout initiation and purchase).
-4. **Purchase Latency Cohort Analysis (`04_cohort_analysis.py`):**
-   * Evaluates the time-to-conversion window - ~75–88% of purchases conclude on Day 0, with customer consideration fully closing within 7 days.
-5. **Executive Dashboard (`05_final_insights_and_recommendations.py`):**
-   * Consolidates all metrics into an interactive HTML dashboard featuring KPI summary cards, an actionable recommendation matrix, and cohesive Plotly visualizations.
+1. **Atrybucja First vs Last Touch (`01_first_vs_last_touch.py`):**
+   * Wykazanie asystującej roli kampanii Paid Search (PowerBrand) oraz domykającej roli ruchu organicznego SEO (+4.5k PLN w modelu Last-Touch).
+2. **Macierz Jakości Ruchu (`02_user_performance.py`):**
+   * Podział źródeł na 4 segmenty jakościowe w oparciu o progi CR (2.0%) i AOV (500 PLN). Identyfikacja ruchu AI Assistant jako kanału o najwyższym CR (5,13%).
+3. **Efektywność Kosztowa i Lejek (`03_traffic_vs_revenue_analysis.py`):**
+   * Wyliczenie jednostkowych kosztów pozyskania (CPA) i zwrotu (ROAS). Diagnoza wąskiego gardła checkoutu (odpadanie 76,5% użytkowników między koszykiem a zakupem).
+4. **Analiza Latencji Zakupowej (`04_cohort_analysis.py`):**
+   * Pomiar czasu decyzji zakupowej - ~75-88% transakcji finalizowanych jest w Day 0, a okno decyzyjne zamyka się w 7 dniach.
+5. **Dashboard Zarządczy (`05_final_insights_and_recommendations.py`):**
+   * Zagregowanie wszystkich ustaleń w interaktywny raport HTML z kartami KPI, tabelą decyzyjną i wizualizacjami Plotly.
+
 
 
 <br>
 
 
 
-## 3. Data & Dataset Preparation
+## 3. Dane i Przygotowanie Zbioru
 
-The pipeline ingests and synchronizes 6 source datasets exported from GA4 and advertising platforms (Google Ads, Comparison Engine):
-- `sales_performance.csv` – Transaction counts and revenue under the Last-Touch model.
-- `first_touch_users.csv` – User acquisition touchpoints (First-User Campaign / Source-Medium).
-- `traffic_and_revenue.csv` – Aggregated active users, transactions, and gross revenue per source.
-- `campaign_costs.csv` – Direct media ad spend across paid campaigns.
-- `funnel_events.csv` – Core e-commerce events: `session_start`, `view_item`, `add_to_cart`, `begin_checkout`, `purchase`.
-- `cohort_analysis_campaigns.csv` & `cohort_analysis_sources.csv` – Daily cohort tracking matrices recording purchase intervals.
-
-
-<br>
-
-
-### 1) Data Preprocessing & Cleansing
-- **Comparison Engine Isolation:** In standard GA4 setups, comparison shopping engine traffic from Comparison Engine defaults to generic `(referral)`. Because Comparison Engine operates as a paid Cost-Per-Click (CPC) channel, it was algorithmically separated into `comparison_engine / referral` to prevent distorting unpaid organic referral metrics.
-- **Null & Missing Data Hygiene:** Missing entries, tracking blanks, and untagged parameters were unified into `'Not set (not set)'`.
-- **GA4 System Artifact Removal:** Stripped internal summary rows (`RESERVED`) and duplicated records across multiple date ranges (`date_range_0` validation).
+Pipeline integruje 6 plików z danymi eksportowanymi z GA4 oraz koszty płatnych kampanii:
+* `sales_performance.csv` - transakcje i przychody w modelu Last-Touch.
+* `first_touch_users.csv` - pierwsze źródła wizyt nowych użytkowników.
+* `traffic_and_revenue.csv` - wolumeny użytkowników, transakcji i przychodu.
+* `campaign_costs.csv` - realne wydatki reklamowe na kampanie.
+* `funnel_events.csv` - zdarzenia lejka: `session_start`, `view_item`, `add_to_cart`, `begin_checkout`, `purchase`.
+* `cohort_analysis_campaigns.csv` & `cohort_analysis_sources.csv` - dzienne interwały powrotów i zakupów.
 
 
 <br>
 
 
 
-### 2) Feature Engineering & Formulas
-- **Attribution Delta:** Direct variance between initial reach value and closing value:
+### 1) Czyszczenie Danych
+* **Wydzielenie Comparison Engine z ruchu referral:** Comparison Engine w GA4 wpada domyślnie jako zwykły odsyłacz (`referral`). Ponieważ to kanał płatny za klik (CPC), został odseparowany od darmowych poleceń, aby nie fałszować rentowności.
+* **Standaryzacja braków i `(not set)`:** Puste wartości i ucięte parametry UTM zunifikowano do postaci `Not set (not set)`.
+* **Usuwanie duplikatów systemowych GA4:** Oczyszczono zbiory kohortowe z wierszy sumarycznych `RESERVED` oraz zdublowanych rekordów z drugiego zakresu dat.
+
+
+<br>
+
+
+### 2) Inżynieria Wskaźników
+
+- **Delta Atrybucji:** Różnica między przychodem zainicjowanym (First-Touch) a domkniętym (Last-Touch):
+
 
 <br>
 
 
 $$
-\Delta \text{Revenue} = \text{Revenue}_{\text{First-Touch}} - \text{Revenue}_{\text{Last-Touch}}
+\Delta \text{Przychód} = \text{Przychód}_{\text{FT}} - \text{Przychód}_{\text{LT}}
 $$
 
-  
+
 <br>
 
 
-- **Model Match Rate (Match %):** Quantifies source autonomy in concluding conversions on-domain:
-  
-  
-<br>
+- **Zgodność Modeli (Match Rate):** Pokazuje, na ile dany kanał domyka sprzedaż w tym samym źródle, w którym ją zaczął:
 
+
+<br>
 
 
 $$
-\text{Match Rate} = \frac{\min(\text{Revenue}_{\text{FT}}, \text{Revenue}_{\text{LT}})}{\max(\text{Revenue}_{\text{FT}}, \text{Revenue}_{\text{LT}})} \times 100\%
+\text{Match Rate} = \frac{\min(\text{Przychód}_{\text{FT}}, \text{Przychód}_{\text{LT}})}{\max(\text{Przychód}_{\text{FT}}, \text{Przychód}_{\text{LT}})} \times 100
 $$
-  
-  
-<br>
-
-
-
-- **Media Profitability Ratios (ROAS & CPA):**
-  
-  
-<br>
-
-
-
-$$\text{ROAS} = \frac{\text{Revenue}}{\text{Cost}}, \quad \text{CPA} = \frac{\text{Cost}}{\text{Transactions}}$$
-  
-  
-<br>
-
-
-
-- **Incremental Cohort Latency Extraction:** Converted cumulative GA4 cohort values into true non-cumulative daily conversions via series differencing (`diff()`), mapped into 4 analytical windows: **Day 0 (Same-Day)**, **Days 1–3**, **Days 4–7**, and **Over 7 Days**.
 
 
 <br>
 
 
-### 3) Feature Space & Channel Classification
-- **Organic & Unpaid Channels:** `(direct)`, `(organic)`, `(referral)`, `Shopping Free Listings`, `(ai-assistant)`, `Not set (not set)`.
-- **Paid Media Campaigns:** `comparison_engine / referral`, `PowerBrand – ElectroStore – Search Website`, `PowerBrand-Shopping`, `PMax | DiamondTools`, `(cross-network)`, `adbox_comparison`, `DiamondTools discount`, `aku`.
+- **Wskaźniki Rentowności Mediów (ROAS & CPA):**
 
 
 <br>
 
 
-### 4) Performance Matrix Segmentation
-- **Core / High-Value:** Premium basket size ($\text{AOV} \ge 500\text{ PLN}$) and above-median return per user ($\text{ARPU} \ge \text{median}$).
-- **Strong Conversion:** Resilient, high conversion baseline ($\text{CR} \ge 2.0\%$).
-- **Low AOV:** Fast-moving catalog accessories requiring bundle optimization.
-- **Needs Audit:** Campaigns with active spend but 0 attributed transactions.
+$$
+\text{ROAS} = \frac{\text{Przychód}}{\text{Koszt}}, \quad \text{CPA} = \frac{\text{Koszt}}{\text{Liczba Transakcji}}
+$$
 
 
 <br>
 
 
-## 4. Evaluation & Channel Performance Benchmark
+- **Wycinek kohortowy:** Przeliczenie skumulowanych transakcji w GA4 na faktyczny, inkrementalny przyrost sprzedaży w dniach: **Day 0 (ten sam dzień)**, **Days 1-3**, **Days 4-7** i **Powyżej 7 dni**.
 
-Consolidated performance evaluation matrix across all audited traffic channels:
+
+<br>
+
+
+### 3) Przestrzeń Zmiennych i Podział Źródeł
+* **Ruch bezpłatny:** `(direct)`, `(organic)`, `(referral)`, `Shopping Free Listings`, `(ai-assistant)`, `Not set (not set)`.
+* **Kampanie płatne:** `comparison_engine / referral`, `PowerBrand – ElectroStore – Search Website`, `PowerBrand-Shopping`, `PMax | DiamondTools`, `(cross-network)`, `adbox_comparison`, `DiamondTools discount`, `aku`.
+
+
+<br>
+
+
+### 4) Macierz Kwalifikacji Kampanii
+* **Core / High-Value:** Wysoki koszyk (AOV $\ge$ 500 PLN) i wysoki zwrot na usera (ARPU powyżej mediany).
+* **Strong Conversion:** Stabilna konwersja (CR $\ge$ 2.0%).
+* **Low AOV:** Zamówienia drobne, wymagające cross-sellingu.
+* **Needs Audit:** Kampanie bez ani jednej transakcji.
+
+
+<br>
+
+
+## 4. Ewaluacja i Zestawienie Źródeł
+
+Zbiorcze zestawienie efektywności wszystkich analizowanych źródeł ruchu:
 
 
 <br>
@@ -234,94 +220,51 @@ Consolidated performance evaluation matrix across all audited traffic channels:
 | **(cross-network)** | 204 | 2 | 671.80 | 1.13 | 296.25 | 335.90 | 0.98% | 100.0% | 47.5% | **Audit & Restructure** |
 | **Zero-conversion paid (3 campaigns)\*** | 36 | 0 | 0.00 | 0.00 | - | 0.00 | 0.00% | 0.0% | 0.0% | **Pause / Cut Spend** |
 
-*\*Includes: `adbox_comparison`, `DiamondTools discount`, `aku`.*
 
+*Obejmuje: `adbox_comparison`, `DiamondTools discount`, `aku`.*
 </div>
 
 
 
-
 <br>
 
 
-### Key Business Takeaways
-1. **Comparison Engine is the Primary Profit Engine:** Generates 105.7k PLN (31.5% store share), the highest basket size (AOV 1,215 PLN), and an unmatched **ROAS of 12.31**. Comparison-shopper intent is immediate: 72.7% convert on Day 0, while the remaining 27.3% return within 7 days.
-2. **Critical Ad Inefficiency in `PowerBrand-Shopping`:** Consumed over 50% of aggregate traffic (13.7k users) and the largest media budget (12.9k PLN), barely clearing break-even (**ROAS 1.08**). A CPA of 208 PLN against an AOV of 208 PLN produces net operating losses once COGS and fulfillment are accounted for.
-3. **Synergy Between Paid Search & SEO:** `PowerBrand Search` introduces considerable new-prospect volume (generating 4.4k PLN more in First-Touch than Last-Touch). Conversely, Organic Search closes **4.5k PLN more in Last-Touch**, confirming that users initially acquired via paid ads later finalize orders via organic search at zero marginal cost.
-4. **AI-Assistant Traffic Represents High Intent:** The `(ai-assistant)` referral vector recorded only 37 visits but yielded 2 large orders totaling 2,031 PLN (**CR = 5.41%**, **AOV > 1,000 PLN**), highlighting an emerging channel worth monitoring.
 
+### Kluczowe Wnioski Biznesowe
 
-<br>
+1) **Comparison Engine to filar rentowności sklepu:** 105,7k PLN przychodu, wysoki koszyk (1215 PLN) i najwyższy ROAS 12,31. Ruch z porównywarki przychodzi z określoną intencją - 72,7% użytkowników dokonuje zakupu od razu, a pozostała część traktuje sklep jako bazę odniesienia i wraca w ciągu tygodnia.
+  
+2) **Dramatyczna nieefektywność `PowerBrand-Shopping`:** Kampania ściągnęła ponad połowę całego ruchu sklepu (13,7k wizyt) i pochłonęła rekordowy budżet (12,9k PLN), dając ledwo próg rentowności (ROAS 1,08). CPA na poziomie 208 PLN przy średnim koszyku 225 PLN nie zostawia prawie żadnego zysku i oznacza realną stratę po odliczeniu kosztu towaru i logistyki.
 
+3) **Synergia Paid Search z SEO:** Płatna kampania `PowerBrand – ElectroStore – Search Website` inicjuje duży ruch u nowych klientów (o 4,4k PLN więcej w First-Touch niż w Last-Touch). Z kolei Organic Search domyka o 4,5k PLN więcej w Last-Touch. Można więć stwierdzić, że użytkownicy widzą reklamę płatną, szukają opinii, a potem wpisują nazwę sklepu w Google i kupują organicznie.
 
-### Reallocation Simulation
-- Slashing ad spend on `PowerBrand-Shopping` by 50% unlocks **~6,460 PLN**.
-- Reallocating 70% toward Comparison Engine (raising CPC caps on top-margin inventory) and 30% to PMax DiamondTools boosts composite ad-spend **ROAS from 4.12 to over 6.50** without sacrificing sales volume.
+4) **Wysoki potencjał ruchu z asystentów AI:** Źródło `(ai-assistant)` pomimo tego, że miało tylko 39 użytkowników, wygenerowało 2 zakupy na łączną kwotę ponad 2 000 PLN (CR = 5,13%, AOV > 1 000 PLN). To bardzo obiecujący kanał wczesnego etapu.
 
 
 <br>
 
 
-## 5. Visual Analytics & BI Charts
+### Symulacja Realokacji Budżetu
 
-### 1) Paid Media Efficiency: ROAS vs CPA
-Bubble chart mapping Cost Per Acquisition against Return on Ad Spend. Bubble size represents attributed revenue.
+- Obcięcie budżetu `PowerBrand-Shopping` o 50% uwalnia ok. **6 460 PLN**.
 
-
-<br>
-
-
-<img width="1512" height="712" alt="image" src="https://github.com/user-attachments/assets/60478b30-e445-490d-a9eb-1ad0ea03e178" />
-
+  
+- Przeniesienie 70% tej kwoty na Comparison Engine (podniesienie stawek CPC na marżowych produktach) i 30% na PMax DiamondTools pozwala podnieść całościowy ROAS konta z **4,12 do ponad 6,50** bez straty wolumenu sprzedaży.
 
 
 <br>
 
 
-<br>
+## 5. Wykresy i Analityka Wizualna
 
-
-- **Takeaway:** Top-left campaigns (Comparison Engine) deliver high returns at minimal acquisition costs. Bottom-right campaigns (`PowerBrand-Shopping`, `cross-network`) generate capital drag and require immediate budget caps.
-
-
-<br>
+### 1) Rentowność Kampanii Płatnych: ROAS vs CPA
+Wykres bąbelkowy zestawiający koszt pozyskania klienta (CPA) z mnożnikiem zwrotu z reklamy (ROAS). Wielkość bąbla odzwierciedla wolumen przychodu.
 
 
 <br>
 
 
-### 2) Purchase Latency: Time-to-Conversion Cohort Decomposition
-Horizontal stacked distribution tracking days elapsed from user acquisition to order placement.
-
-
-<br>
-
-<br>
-
-
-<img width="1542" height="847" alt="image" src="https://github.com/user-attachments/assets/b582754e-e67c-4f81-974a-7508079a1db4" />
-
-
-
-<br>
-
-
-<br>
-
-- **Takeaway:** **~75%** of store-wide transactions close on Day 0**. Users requiring consideration finalize checkout within a 1–7 day window (20–27% of volume in Comparison Engine and Search). Retargeting campaigns running past 7 days produce diminishing returns.
-
-
-<br>
-
-
-### 3) 5-Stage Purchase Funnel (Drop-off Diagnostics)
-E-commerce conversion funnel with campaign-level dropdown filtering.
-
-
-<br>
-
-
-<img width="1521" height="717" alt="image" src="https://github.com/user-attachments/assets/8c548772-73df-45c7-88eb-13ca32ad735f" />
+<img width="1535" height="737" alt="image" src="https://github.com/user-attachments/assets/3e9926dc-3a98-4134-a1c0-7929f57dfec6" />
 
 
 
@@ -331,117 +274,154 @@ E-commerce conversion funnel with campaign-level dropdown filtering.
 <br>
 
 
-- **Core Conversion Bottleneck:** A steep drop-off occurs between `begin_checkout` and `purchase`: **76.5% of users abandon checkout** (only 23.5% complete payment). High intent is lost at the final step, indicating friction around payment gateways, forced account registration, or shipping clarity.
+**Wniosek:** Kampanie w lewym górnym rogu (Comparison Engine) przynoszą wysoki zysk niskim kosztem. Kampanie w prawym dolnym rogu (`PowerBrand-Shopping`, `cross-network`) drenują budżet.
 
 
 <br>
 
 
-## 6. Tech Stack
-
-- **Core Language & Processing:** Python 3.10+, Pandas, NumPy
-- **Interactive Data Visualization:** Plotly Express, Plotly Graph Objects
-- **Dashboard Reporting:** Autonomous HTML5 / CSS3 dark-mode template with responsive Flexbox/Grid and embedded Plotly.js—runs locally in any browser with zero web server dependencies.
+### 2) Czas do Zakupu: Analiza Kohortowa Latencji
+Poziomy wykres skumulowany pokazujący, ile dni upływa od pierwszej wizyty do zakupu w poszczególnych źródłach.
 
 
 <br>
 
 
-## 7. Repository Structure
+<img width="1517" height="853" alt="image" src="https://github.com/user-attachments/assets/61eb1e1e-7865-4922-ab90-fa89d6a1221c" />
+
+
+
+<br>
+
+
+<br>
+
+
+**Wniosek:** **~75%% klientów sklepu internetowego kupuje tego samego dnia (Day 0)**. Użytkownicy rozważający zakup dłużej potrzebują maksymalnie 1-7 dni (20-27% transakcji na Comparison Engine i Searchu). Nie ma sensu prowadzić remarketingu dłużej niż 7 dni.
+
+
+<br>
+
+
+### 3) 5-Etapowy Lejek Zakupowy (Gdzie Uciekają Klienci)
+Wykres lejkowy zdarzeń e-commerce z interaktywnym przełącznikiem kampanii.
+
+
+<br>
+
+
+<img width="1485" height="706" alt="image" src="https://github.com/user-attachments/assets/04f9121b-9d34-4d7e-8fcb-c48377723063" />
+
+
+
+<br>
+
+
+<br>
+
+
+**Główny problem e-commerce:** Na etapie przejścia z `begin_checkout` do `purchase` odpada aż **76,5% użytkowników** (tylko 23,5% finalizuje zamówienie). Klienci dodają produkty do koszyka i wchodzą w formularz, po czym rezygnują - wskazuje to na brak preferowanych metod płatności, wymóg rejestracji lub niespodziewane koszty dostawy.
+
+
+
+<br>
+
+
+
+## 6. Stos Technologiczny
+
+- **Język i biblioteki bazowe:** Python 3.10+, Pandas, NumPy
+- **Wizualizacja danych:** Plotly Express, Plotly Graph Objects
+- **Frontend raportu:** Samodzielny szablon HTML5/CSS3 zintegrowany z silnikiem Plotly.js - otwiera się lokalnie w przeglądarce bez konieczności stawiania serwera.
+
+
+<br>
+
+
+
+## 7. Struktura Projektu
 
 ```text
-ecommerce-analytics/
+ecommerce-traffic-roi-and-attribution/
 ├── data/
-│   ├── sales_performance.csv              # Last-Touch transactions and revenue
-│   ├── first_touch_users.csv              # First-Touch user acquisition sources
-│   ├── traffic_and_revenue.csv            # Traffic and revenue per campaign
-│   ├── campaign_costs.csv                 # Advertising spend for paid campaigns
-│   ├── funnel_events.csv                  # Purchase journey events (funnel stages)
-│   └── cohort_analysis_campaigns.csv      # GA4 cohort logs (retention & purchases over time)
-├── 01_first_vs_last_touch.py              # Script 1: Attribution model comparison (First vs Last Touch)
-├── 02_user_performance.py                 # Script 2: Source segmentation matrix (CR vs AOV vs ARPU)
-├── 03_traffic_vs_revenue_analysis.py      # Script 3: Traffic scale, ROAS, CPA, and conversion funnel analysis
-├── 04_cohort_analysis.py                  # Script 4: Purchase latency cohort analysis (time-to-conversion)
-├── 05_final_insights_and_recommendations.py # Script 5: Metric consolidation & HTML executive dashboard generator
-├── executive_summary_report.html          # Standalone, interactive executive dashboard
-├── requirements.txt                       # Required Python dependencies
-├── README.md                              # English documentation
-└── README.pl.md                           # Polish documentation
+│   ├── sales_performance.csv              # Transakcje i przychody Last-Touch
+│   ├── first_touch_users.csv              # Źródła pozyskania nowych użytkowników (First-Touch)
+│   ├── traffic_and_revenue.csv            # Ruch i przychód per kampania
+│   ├── campaign_costs.csv                 # Koszty reklamowe kampanii płatnych
+│   ├── funnel_events.csv                  # Zdarzenia na ścieżce zakupu (etapy lejka)
+│   ├── cohort_analysis_campaigns.csv      # Logi kohortowe GA4 (retencja i zakupy w czasie)
+│   └── cohort_analysis_sources.csv        # Logi kohortowe GA4 (źródła ruchu)
+├── 01_first_vs_last_touch.py              # Skrypt 1: Porównanie modeli atrybucji (First vs Last Touch)
+├── 02_user_performance.py                 # Skrypt 2: Macierz segmentacji źródeł (CR vs AOV vs ARPU)
+├── 03_traffic_vs_revenue_analysis.py      # Skrypt 3: Analiza skali ruchu, ROAS, CPA oraz lejka konwersji
+├── 04_cohort_analysis.py                  # Skrypt 4: Analiza kohortowa opóźnienia zakupu (latencja dniowa)
+├── 05_final_insights_and_recommendations.py # Skrypt 5: Integracja metryk i generator raportu HTML
+├── executive_summary_report.html          # Samodzielny, interaktywny dashboard zarządczy
+├── requirements.txt                       # Wymagane biblioteki Pythona
+├── README.md                              # Dokumentacja w języku angielskim
+└── README.pl.md                           # Dokumentacja w języku polskim
+
 ```
 
 
 <br>
 
 
+## 8. Jak Uruchomić Projekt
 
-## 8. Getting Started
-
-
-<br>
-
-
-1) Clone the repository
+#### 1) Klonowanie repozytorium
 ```bash
-git clone [https://github.com/laura-szczerbowska/ecommerce-analytics.git]
-cd ecommerce-analytics
+git clone https://github.com/laura-szczerbowska/ecommerce-traffic-roi-and-attribution.git
+cd ecommerce-traffic-roi-and-attribution
 ```
 
 
-<br>
 
+#### 2) Środowisko wirtualne i instalacja zależności
 
-
-2) Set up virtual environment & install dependencies
+* Utworzenie środowiska wirtualnego
 ```bash
-# Create virtual environment
 python -m venv .venv
 ```
 
-
-<br>
-
-- Activate on Linux/macOS:
+* Aktywacja środowiska (Linux/macOS)/(Windows PowerShell):
 ```bash
- source .venv/bin/activate
+source .venv/bin/activate / .\.venv\Scripts\Activate.ps1
 ```
 
-- Activate on Windows (PowerShell):
-```bash
-.\.venv\Scripts\Activate.ps1
-```
-
-Install requirements: 
+* Instalacja wymaganych pakietów
 ```bash
 pip install -r requirements.txt
 ```
 
-<br>
 
 
-3) Generate the Executive Dashboard
+#### 3) Generowanie dashboardu zarządczego
 
 ```bash
-python 05_executive_report.py
+python 05_final_insights_and_recommendations.py
 ```
 
-The script parses all CSV records, calculates attribution and cohort matrices, outputs executive_summary_report.html, and automatically launches it in your default web browser.
+Skrypt przetworzy pliki CSV, obliczy wskaźniki, wygeneruje gotowy plik executive_summary_report.html i automatycznie otworzy go w domyślnej przeglądarce.
 
-
-<br>
-
-
-## 9. Future Roadmap
-- **Direct Cloud Integration**: Automate data ingestion via Google BigQuery and the GA4 event stream, deprecating manual CSV exports.
-- **Real-Time CPA Anomaly Alerts**: Implement automated Slack/email notifications triggered when channel acquisition costs spike by >30% week-over-week.
 
 
 <br>
 
 
-## 10. Summary & Executive Recommendations
 
-Executing these data-driven initiatives delivers immediate cost containment and bottom-line impact:
-- **Instant Cost Reduction**: Slashing spend on PowerBrand-Shopping by 50% and freezing zero-conversion micro-campaigns (adbox_comparison, aku, DiamondTools discount) preserves over 7,000 PLN in quarterly ad spend.
-- **Maximize Comparison Engine Liquidity**: Comparison Engine operates as a 12x ROAS engine. Ensure zero budget downtime and lift CPC bids on top-margin catalog items.
-- **Checkout Friction Removal Over Traffic Acquisition**: Pouring traffic into a funnel with 76.5% checkout abandonment is economically inefficient. Introducing express 1-click wallets (BLIK, Apple Pay, Google Pay) and guest checkout will lift revenue faster than scaling media spend.
-- **Cap Retargeting Windows to 7 Days**: Restrict dynamic remarketing to a tight 7-day window—prospects not converting within a week exhibit near-zero conversion probability.
+## 9. Kierunki Dalszego Rozwoju
+- **Integracja z Google BigQuery**: Bezpośrednie pobieranie danych ze strumienia zdarzeń GA4 bez konieczności ręcznego eksportu plików CSV.
+- **Automatyczny alert wahań CPA**: Skrypt powiadamiający zespół (np. na Slacku), gdy koszt pozyskania transakcji (CPA) wzrośnie o ponad 30% tydzień do tygodnia.
+
+
+<br>
+
+
+## 10. Podsumowanie i Rekomendacje dla Zarządu
+
+Wdrożenie wniosków z analizy pozwala na natychmiastowe oszczędności i wzrost rentowności:
+- **Natychmiastowe cięcie kosztów**: Obcięcie budżetu nierentownej kampanii PowerBrand-Shopping o 50% oraz wyłączenie 'zerowych' kampanii (adbox_comparison, aku, DiamondTools discount) pozwala zaoszczędzić ok. 6 800 PLN budżetu reklamowego kwartalnie.
+- **Doinwestowanie Comparison Engine**: Ruch z porównywarki generuje 12-krotny zwrot (ROAS 12,31). Należy zabezpieczyć budżet i podnieść stawki na najlepiej konwertujące produkty, aby nie tracić wyświetleń przez wyczerpane saldo.
+- **Naprawa checkoutu priorytetem przed zwiększaniem ruchu**: Sprowadzanie nowego ruchu przy porzucalności kasy na poziomie 76,5% to marnowanie budżetu. Wdrożenie płatności BLIK jednym kliknięciem oraz zakupów bez rejestracji podniesie zyski szybciej niż jakakolwiek nowa kampania reklamowa.
+- **Skrócenie okna remarketingu**: Kampanie remarketingowe powinny skupić się na pierwszych 7 dniach od wizyty – po tym czasie szansa na domknięcie zakupu drastycznie spada.
